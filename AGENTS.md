@@ -1,7 +1,21 @@
-# Project conventions
+# Project: DL Virtual Lab
 
-- Keep the frontend in plain HTML, CSS and JavaScript, with one HTML file per page and no build step.
-- Keep experiment-specific settings in a single configuration object. Reuse the layout across experiments.
-- Use CSS variables for colors and spacing. Preserve the desktop sidebar and mobile experiment dropdown.
-- When implementing training, load Chart.js from a CDN and route backend calls through `frontend/api.js`. Match mock responses to the real API contract.
-- Implement interaction and backend features only when requested. The current milestone is the static layout.
+## Structure
+- /frontend: static HTML/CSS/JS (owned by Shreyansh, DO NOT EDIT)
+- /backend: Python FastAPI + PyTorch (this is your work area)
+
+## Backend rules
+- Python 3.11, FastAPI, PyTorch, uvicorn. Keep dependencies minimal.
+- Follow the API contract in README.md exactly. Do not rename fields.
+- Small modules: one file per experiment in backend/experiments/, each
+  exposing build_model(config) and train(config, on_epoch).
+- Stream per-epoch {epoch, loss, accuracy} over WebSocket.
+- Validate inputs (learning rate range, epochs limit, batch size) and
+  return {error: "..."} instead of crashing.
+- Add a pytest test for every endpoint.
+- Simple readable code with short comments.
+
+## Workflow
+- Make small changes. One task per branch.
+- Run the tests before finishing and report the results.
+- Never edit /frontend or the API contract without asking.
