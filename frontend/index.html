@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiments · DL Virtual Lab</title>
+<style>
+:root {
+  --bg:#f3f6f4; --paper:#fff; --ink:#162c26; --muted:#50665d;
+  --line:#d5dfd9; --green:#12634c; --mint:#e0f2e8; --grid:#e8eeea;
+  --gap:1rem; --pad:1.25rem; --radius:14px;
+}
+* {box-sizing:border-box}
+body {margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+header,footer,.actions,.row,nav {display:flex;align-items:center;gap:var(--gap);flex-wrap:wrap}
+header {justify-content:space-between;background:var(--ink);color:var(--paper);padding:var(--gap) 4vw}
+header strong {font-size:1.25rem}
+nav [aria-current] {border-bottom:2px solid currentColor}
+.shell {max-width:1540px;margin:auto;padding:2rem 4vw;display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,4fr);gap:2rem}
+aside,main,.stack {display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+aside {align-self:start;min-height:min(76vh,760px)}
+h1,h2,p,figure {margin:0}
+h1 {font-size:clamp(1.8rem,4vw,2.8rem);letter-spacing:-.05em;line-height:1.15}
+h2,summary {font-size:1.1rem;font-weight:700}
+.caption,figcaption,th {font-size:.82rem;color:var(--muted);font-weight:650}
+ul {list-style:none;margin:0;padding:0}
+li {padding:.65rem .8rem}
+li[aria-current] {background:var(--mint);color:var(--green);border-radius:8px;font-weight:700}
+.card {border:1px solid var(--line);border-radius:var(--radius);background:var(--paper);padding:var(--pad)}
+.progress {margin-top:auto}
+progress,select,input,canvas {width:100%;accent-color:var(--green)}
+.mobile {display:none}
+.pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:var(--gap)}
+.fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+label {font-size:.88rem;font-weight:600}
+select,button {font:inherit;padding:.45rem .65rem;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink)}
+select,input {display:block;margin-top:.35rem}
+button.primary {background:var(--green);color:var(--paper);border-color:var(--green)}
+.row {justify-content:space-between}
+.status {background:var(--mint);color:var(--green);padding:.15rem .6rem;border-radius:1rem;font-size:.8rem}
+summary {cursor:pointer}
+details p {margin-top:.6rem}
+.plot {height:84px;border-left:1px solid var(--line);border-bottom:1px solid var(--line);background:repeating-linear-gradient(to top,transparent 0 20px,var(--grid) 20px 21px)}
+.matrix,.digit {display:block;width:min(100%,180px);aspect-ratio:1;margin:auto;border:1px solid var(--line)}
+.matrix {background-color:var(--bg);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:10% 10%}
+.digit {border:2px dashed var(--line);border-radius:8px}
+.scroll {overflow-x:auto}
+table {width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+th,td {padding:.65rem;border-bottom:1px solid var(--line)}
+td {text-align:center;color:var(--muted)}
+footer {justify-content:flex-end}
+@media(max-width:900px){.pair{grid-template-columns:1fr}}
+@media(max-width:680px){
+  .shell{grid-template-columns:1fr;padding:var(--gap);gap:var(--gap)}
+  aside{min-height:0}.desktop{display:none}.mobile{display:block}
+  header,nav{gap:.75rem}nav{font-size:.86rem}
+}
+</style>
+</head>
+<body>
+<header><strong>DL Virtual Lab</strong>
+  <nav aria-label="Main navigation"><span>Home</span><span aria-current="page">Experiments</span><span>My reports</span><span>Help</span></nav>
+</header>
+<div class="shell">
+  <aside aria-label="Experiment selection">
+    <h2 class="desktop">Experiments</h2><ul class="desktop" id="menu"></ul>
+    <label class="mobile">Experiment<select id="picker" disabled></select></label>
+    <section class="card progress"><h2>Your progress</h2><p id="count"></p><progress id="progress" aria-label="Completed experiments" value="0"></progress></section>
+  </aside>
+  <main>
+    <h1 id="title"></h1>
+    <details class="card" open><summary>Aim &amp; theory</summary><p id="aim"></p><p id="theory"></p></details>
+    <div class="pair">
+      <section class="card stack"><h2>Controls</h2>
+        <label>Dataset<select id="dataset" disabled></select></label>
+        <div class="fields">
+          <label>Learning rate · 0.01<input type="range" min=".001" max=".1" step=".001" value=".01" disabled></label>
+          <label>Epochs · 20<input type="range" min="1" max="100" value="20" disabled></label>
+          <label>Batch size · 32<input type="range" min="16" max="128" step="16" value="32" disabled></label>
+          <label>Layers · 2<input type="range" min="1" max="6" value="2" disabled></label>
+          <label>Activation<select disabled><option>ReLU</option></select></label>
+          <label>Optimizer<select disabled><option>Adam</option></select></label>
+        </div>
+        <div class="actions"><button class="primary" disabled>Train</button><button disabled>Stop</button><button disabled>Reset</button></div>
+      </section>
+      <section class="card stack"><div class="row"><h2>Live training</h2><span class="status">Idle</span></div>
+        <figure><figcaption>Loss by epoch</figcaption><div class="plot"></div></figure>
+        <figure><figcaption>Accuracy by epoch</figcaption><div class="plot"></div></figure>
+        <p class="caption">Training metrics appear after the first epoch.</p>
+      </section>
+    </div>
+    <div class="pair">
+      <section class="card stack"><h2>Confusion matrix</h2><div class="matrix" aria-hidden="true"></div><p class="caption">Rows show actual digits. Columns show predicted digits.</p></section>
+      <section class="card stack"><h2>Try it · Draw a digit</h2><canvas class="digit" width="180" height="180" aria-label="Digit drawing area"></canvas>
+        <div class="actions"><button class="primary" disabled>Predict</button><button disabled>Clear</button></div>
+      </section>
+    </div>
+    <section class="card stack"><h2>Observations</h2><div class="scroll"><table aria-label="Run observations">
+      <thead><tr><th>Run</th><th>Learning rate</th><th>Epochs</th><th>Accuracy</th><th>Notes</th></tr></thead>
+      <tbody><tr><td colspan="5">No runs yet.</td></tr></tbody>
+    </table></div></section>
+    <footer><button disabled>Take quiz (5 MCQs)</button><button class="primary" disabled>Download PDF report</button></footer>
+  </main>
+</div>
+<script>
+// Render the initial layout from one catalog. No training or API calls.
+const lab = {
+  selected: 'mlp',
+  experiments: {
+    perceptron: {name:'Perceptron', dataset:'Linearly separable points', aim:'Learn a linear decision boundary.', theory:'A perceptron updates its weights after a misclassification.'},
+    mlp: {name:'MLP on MNIST', dataset:'MNIST', aim:'Train a multilayer perceptron to recognize handwritten digits.', theory:'Hidden layers combine pixel values into features. A final softmax layer estimates the probability of each digit.'},
+    cnn: {name:'CNN', dataset:'Fashion-MNIST', aim:'Classify clothing images.', theory:'Convolutional filters learn local spatial patterns.'},
+    lstm: {name:'LSTM', dataset:'IMDB reviews', aim:'Classify review sentiment.', theory:'Gates control which information persists across a sequence.'},
+    ae: {name:'Autoencoder', dataset:'MNIST', aim:'Reconstruct digit images.', theory:'An encoder compresses the input and a decoder reconstructs it.'},
+    transfer: {name:'Transfer learning', dataset:'CIFAR-10', aim:'Adapt a pretrained image classifier.', theory:'A new classification head learns from features extracted by a pretrained network.'}
+  }
+};
+const byId = id => document.getElementById(id);
+const entries = Object.entries(lab.experiments);
+for (const [id, experiment] of entries) {
+  const item = document.createElement('li');
+  item.textContent = experiment.name;
+  if (id === lab.selected) item.setAttribute('aria-current','true');
+  byId('menu').append(item);
+  byId('picker').add(new Option(experiment.name,id,false,id === lab.selected));
+}
+const active = lab.experiments[lab.selected];
+byId('title').textContent = active.name;
+byId('aim').textContent = active.aim;
+byId('theory').textContent = active.theory;
+byId('dataset').add(new Option(active.dataset));
+byId('count').textContent = `0 of ${entries.length} completed`;
+byId('progress').max = entries.length;
+</script>
+</body>
+</html>
